@@ -1,0 +1,54 @@
+# Autofilled by tools/new_project_layout/probe_disc.py from your legal dump.
+# Review before shipping. Runtime quirks / overlay seeds still need hand work.
+
+[game]
+name = "Warhawk - The Red Mercury Missions"
+id = "SCUS-94305"
+players = 2
+exe = "disc/SCUS_943.05"
+disc = "disc/Warhawk - The Red Mercury Missions (USA).cue"
+load_address = "0x800F18B8"
+entry_pc = "0x80107784"
+text_size = "0x0009D000"
+stack_base = "0x801FFFF0"
+
+# Digests are for data Track 01 (first BINARY FILE / TRACK 01).
+[prepare_disc]
+out_dir = "disc"
+bin_name = "Warhawk - The Red Mercury Missions (USA) (Track 01).bin"
+cue_name = "Warhawk - The Red Mercury Missions (USA).cue"
+boot_exe = "SCUS_943.05"
+known_sizes = [375228672]
+known_md5 = [
+  "9ba6b04f57733e73ccfd21c0a0370906",
+]
+known_sha1 = [
+  "db0dbd2b7c0d32340f84893462e1ec1c087d4a5d",
+]
+known_crc32 = [
+  "0f47df6a",
+]
+
+[recompiler]
+seeds = "seeds/ghidra_funcs.txt"
+out_dir = "build/generated/game"
+strict = true
+
+[runtime]
+window_title = "Warhawk - The Red Mercury Missions Recompiled"
+memcard_dir = "saves"
+overlay_cache = true
+
+[video]
+renderer = "opengl"
+aspect_ratio = "4:3"
+
+[controller]
+default_mode = "digital"
+
+# Online mount gate: digests + track count + optional TOC fingerprint
+# (see docs/NETPLAY.md).
+[netplay]
+require_cue = true
+required_tracks = 11
+required_disc_fp = "7f725859a11e47338f60877b2427e0f4b270084fe8b46871f0b0c8c33b7d3234"

@@ -4,6 +4,8 @@ disc/
 *.iso
 *.chd
 build/
+saves/
+*.mcr
 *.o
 *.gguf
 .DS_Store
