@@ -25,8 +25,9 @@ no retail BIOS, no install step.
 Runs on Ubuntu 22.04+, Debian 12+, Fedora 36+, Mint 21+ (glibc 2.35 or newer), using the system's
 X11/OpenGL libraries.
 
-Keyboard, player 1: arrows for the d-pad, `X` cross, `S` circle, `Z` square, `A` triangle, `Q`/`W`
-L1/R1, `E`/`R` L2/R2, `Return` start. Rebindable in the launcher.
+Controllers are detected automatically — a Steam Controller works — and the launcher has a controls
+page for mapping them. Without a pad, keyboard player 1 is: arrows for the d-pad, `X` cross, `S`
+circle, `Z` square, `A` triangle, `Q`/`W` L1/R1, `E`/`R` L2/R2, `Return` start.
 
 ## What is and isn't included
 
