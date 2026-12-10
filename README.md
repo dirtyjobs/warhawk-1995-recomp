@@ -1,8 +1,11 @@
 # Warhawk: The Red Mercury Missions — native Linux recompilation
 
-**Status: playable.** The game boots, plays video and cutscenes, and runs its own code
-natively — about 99.98% of guest instructions execute as compiled C, the rest fall back to
-the interpreter. Remaining work is accuracy, not getting it to start.
+**Status: playable.** Boots, plays its FMVs and menu, and runs a level with working CD audio —
+about 99.99% of guest instructions execute as compiled C, the rest fall back to the interpreter.
+Verified on one level of the US release; a full playthrough has not been done, and nothing has been
+compared frame-by-frame against original hardware.
+
+Not affiliated with the rights holders. No game data is included or required beyond your own disc.
 
 ## What this is
 
@@ -93,12 +96,14 @@ Both live in `patches/` and must be re-applied after any `psxrecomp` update:
 
 ## Known issues
 
+- Only one level has been played. Save states, later missions, the level the disc's `RM*.44D`
+  archives feed, and CD audio transitions between tracks are unverified.
 - Pressing Start stalls the disc load and drains the 180 ms audio ring, inserting about 170 ms
   of silence. Cosmetic; raising the audio buffer covers it.
 - With vsync on, covering or unfocusing the window stalls the frame loop and the audio breaks
   up. Set `vsync = "off"` in the launcher (or `settings.toml`) — that build setting is local and
   not in the repo. Expect possible tearing instead.
-- `--mode quick` is a debug-speed build. Judge performance on a release build.
+- `--mode quick` is a debug-speed build. Use `--mode release` to judge performance.
 
 ## Layout
 
