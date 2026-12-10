@@ -53,7 +53,17 @@ python3 psxrecomp/tools/title.py build --project-root . --mode quick \
 
 The first build takes a while: the game translates to 175 C files, about six million lines,
 all of it inside `build/` and never committed. `--mode quick` is the fast iteration build;
-use `--mode release` when you actually want to play at speed.
+`--mode release` gives the optimized one you play at speed, but it additionally wants a retail
+SCPH1001 BIOS image by default. With OpenBIOS only, declare that backend list explicitly:
+
+```sh
+python3 psxrecomp/tools/title.py build --project-root . --mode release \
+  --disc "disc/Warhawk - The Red Mercury Missions (USA).cue" --jobs 8 \
+  --cmake-arg="-DPSXRECOMP_BIOS_STEMS=OpenBIOS" \
+  --cmake-arg=-DPSX_REWIND=OFF --cmake-arg=-DPSX_NETPLAY=OFF
+```
+
+`run.sh` prefers `build/release` and falls back to `build/quick`.
 
 If you drive the framework from a second checkout instead of the submodule, emitter caches
 collide and configure fails with a source-mismatch. One framework root only.
