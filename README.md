@@ -19,8 +19,8 @@ Not affiliated with the rights holders. No game files are included.
 Download the AppImage from [Releases](https://github.com/dirtyjobs/warhawk-1995-recomp/releases):
 
 ```sh
-chmod +x Warhawk_-_The_Red_Mercury_Missions-v0.1.1-linux-x86_64.AppImage
-./Warhawk_-_The_Red_Mercury_Missions-v0.1.1-linux-x86_64.AppImage
+chmod +x Warhawk_-_The_Red_Mercury_Missions-v0.1.2-linux-x86_64.AppImage
+./Warhawk_-_The_Red_Mercury_Missions-v0.1.2-linux-x86_64.AppImage
 ```
 
 The launcher asks for your disc: point it at the `.cue` from your own copy. Nothing else is needed —
@@ -29,9 +29,21 @@ no retail BIOS, no install step.
 Runs on Ubuntu 22.04+, Debian 12+, Fedora 36+, Mint 21+ (glibc 2.35 or newer), using the system's
 X11/OpenGL libraries.
 
+The game pauses when the window loses focus and picks up where it left off.
+
 Controllers are detected automatically — a Steam Controller works — and the launcher has a controls
 page for mapping them. Without a pad, keyboard player 1 is: arrows for the d-pad, `X` cross, `S`
 circle, `Z` square, `A` triangle, `Q`/`W` L1/R1, `E`/`R` L2/R2, `Return` start.
+
+## Screenshots
+
+<p align="center">
+  <img src="assets/shot-menu.png" alt="Main menu" width="48%">
+  <img src="assets/shot-gameplay.png" alt="Cockpit view over the desert" width="48%">
+</p>
+<p align="center">
+  <img src="assets/shot-fmv.png" alt="Full-motion video scene" width="48%">
+</p>
 
 ## What is and isn't included
 
@@ -44,8 +56,6 @@ need the game, and why no assets are in this repository.
 
 - Only one level has been played. Later missions, save states and CD audio transitions between
   tracks are unverified.
-- With vsync on, covering or unfocusing the window stalls the frame loop and the audio breaks up.
-  Set `vsync = "off"` in the launcher; expect possible tearing instead.
 
 ## Building
 
@@ -78,9 +88,9 @@ The game translates to 175 C files, about six million lines, all inside `build/`
 build in place.
 
 `psxrecomp/` is vendored from [dirtyjobs/psxrecomp](https://github.com/dirtyjobs/psxrecomp), branch
-`warhawk/depth24-margin`, which carries four fixes over upstream (FMV crop, OpenBIOS-only
-packaging, HD-texture exclusion, AppImage library bundling). `patches/` has the same changes as
-diffs for building against upstream.
+`warhawk/depth24-margin`, which carries five fixes over upstream (FMV crop, OpenBIOS-only
+packaging, HD-texture exclusion, AppImage library bundling, pause on focus loss). `patches/` has the
+same changes as diffs for building against upstream.
 
 ## Licence
 
