@@ -107,6 +107,10 @@ the disc picker, otherwise boots straight in.
 
 ## Release packaging (2026-12-10)
 
+**Status: shipped and verified end to end.** The `v0.1.0` AppImage was run from the packaged file on
+the player's own desktop: launcher opens, disc picker takes the cue, a level plays with CD audio, the
+FMV has no black bar, and alt-tabbing does not break the audio.
+
 `package_title_release.sh --channel public` now produces a working 13 MB AppImage, but it took four
 framework-level fixes, all in the fork:
 
