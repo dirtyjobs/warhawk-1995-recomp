@@ -68,9 +68,17 @@ update; drop each hunk once upstream carries it.
 
 ## Environment notes
 
-- Cybertron is Nobara 44 (Fedora), not Debian; the docs' `apt` line does not apply. Neither Cybertron
-  nor Box has passwordless sudo, so missing dev headers stay missing - SDL is built from the pinned
-  release archive, and Vulkan builds as a software stub (no SDK/glslc).
+- Cybertron is Nobara 44 (Fedora), not Debian; the docs' `apt` line does not apply. Missing dev
+  headers are the whole story on this host; install with
+  `sudo dnf install -y alsa-lib-devel pipewire-devel pulseaudio-libs-devel libXScrnSaver-devel`.
+- **Silent game = silent SDL, not a broken recompilation.** Without those headers the bundled SDL3
+  builds with only `SDL_AUDIO_DRIVER_DUMMY`/`DISK`, and the runtime plays nothing while printing no
+  error at all. With them the stream appears on the sound server and `[audiodiag] fill` rises to
+  ~100-130 ms. Check `grep SDL_AUDIO_DRIVER build/quick/_deps/sdl3-build/**/SDL_build_config.h`
+  before blaming the game.
+- `libXScrnSaver-devel` also makes `-DSDL_X11_XSCRNSAVER=OFF` unnecessary; the current build passes
+  without it.
+- Vulkan still builds as a software stub (no `vulkan-loader-devel`/`glslc`), unrelated to sound.
 - Build with `CMAKE_BUILD_PARALLEL_LEVEL=4..6` while qwen4 is loaded: peak 25 of 31 GB RAM, no OOM.
   A full -j16 build also finished with qwen4 up, but 4-6 is the safe default.
 - Box (4 cores, 15 GB, no compiler, no sudo) is not a usable build host - compiles stay on Cybertron.
