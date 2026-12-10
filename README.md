@@ -13,9 +13,11 @@ Download the AppImage from [Releases](https://github.com/dirtyjobs/warhawk-1995-
 then:
 
 ```sh
-chmod +x Warhawk_-_The_Red_Mercury_Missions-v0.1.0-linux-x86_64.AppImage
-./Warhawk_-_The_Red_Mercury_Missions-v0.1.0-linux-x86_64.AppImage
+chmod +x Warhawk_-_The_Red_Mercury_Missions-v0.1.1-linux-x86_64.AppImage
+./Warhawk_-_The_Red_Mercury_Missions-v0.1.1-linux-x86_64.AppImage
 ```
+
+Runs on Ubuntu 22.04+, Debian 12+, Fedora 36+, Mint 21+ and anything else with glibc 2.35 or newer.
 
 The launcher opens and asks for your disc — point it at the `.cue` from your own rip of the US
 release. Nothing else is needed: no retail BIOS, no install step.
@@ -128,8 +130,6 @@ Keyboard, player 1 (rebindable in the launcher, or `keybinds.ini` in the build d
 
 - Only one level has been played. Save states, later missions and CD audio transitions between
   tracks are unverified.
-- Pressing Start stalls the disc load and drains the 180 ms audio ring, inserting about 170 ms of
-  silence. Cosmetic; raising the audio buffer covers it.
 - With vsync on, covering or unfocusing the window stalls the frame loop and the audio breaks up.
   Set `vsync = "off"` in the launcher — that setting is local and not in the repo. Expect possible
   tearing instead.
