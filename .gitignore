@@ -9,3 +9,6 @@ saves/
 *.o
 *.gguf
 .DS_Store
+psx_last_run_report.json
+starvation_dump.jsonl
+saves/
