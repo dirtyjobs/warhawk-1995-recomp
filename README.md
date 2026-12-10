@@ -38,8 +38,8 @@ No game data. No disc images, no BIOS, no extracted assets, no generated C. `dis
 ## Build
 
 ```sh
-git clone git@github.com:dirtyjobs/warhawk-recomp.git
-cd warhawk-recomp
+git clone git@github.com:dirtyjobs/warhawk-1995-recomp.git
+cd warhawk-1995-recomp
 git submodule update --init --recursive
 
 # local framework fixes, until they land upstream
