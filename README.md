@@ -105,6 +105,19 @@ Both live in `patches/` and must be re-applied after any `psxrecomp` update:
   not in the repo. Expect possible tearing instead.
 - `--mode quick` is a debug-speed build. Use `--mode release` to judge performance.
 
+## Licence
+
+MIT for everything in this repository that I wrote — scripts, notes, project files. See `LICENSE`;
+take it, fork it, ship it.
+
+Two things MIT cannot cover:
+
+- `psxrecomp/` is vendored under the **PolyForm Noncommercial License 1.0.0**, and `patches/` are
+  diffs against that source, so they carry the same restriction: noncommercial use only. Read
+  `psxrecomp/LICENSE` before building anything commercial on top of this.
+- The game is not mine and is not included. You need your own disc; the recompiled code is a
+  derivative of the original and its rights holders' terms still apply.
+
 ## Layout
 
 | path | what |
