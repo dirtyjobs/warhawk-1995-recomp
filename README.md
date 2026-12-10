@@ -59,13 +59,14 @@ need the game, and why no assets are in this repository.
 
 ## Building
 
-Only needed to modify the project or reproduce the release — see `PLAN.md` for the full record.
+Only needed to modify the project or reproduce the release.
 
-Build in Debian 12 rather than on a new distro: a binary's minimum glibc comes from the build host,
-and building on Fedora 44 produced a file that only ran on Fedora 44.
+A binary's minimum glibc version comes from the machine that built it, so build in an older distro.
+Debian 12 (glibc 2.35) covers Ubuntu 22.04+, Debian 12+, Fedora 36+ and Mint 21+; building on a
+current release produces a binary that runs only on that release.
 
 ```sh
-git clone git@github.com:dirtyjobs/warhawk-1995-recomp.git
+git clone https://github.com/dirtyjobs/warhawk-1995-recomp.git
 cd warhawk-1995-recomp
 git submodule update --init --recursive
 # your disc goes in disc/
