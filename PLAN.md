@@ -86,6 +86,23 @@ update; drop each hunk once upstream carries it.
   `DISPLAY=:0` (opens a window on the desktop) - `SDL_VIDEODRIVER=dummy` ends at `start refused
   (video_init)`.
 
+## 24-bit FMV black bar on the right (fixed 2026-12-10)
+
+Symptom: 23 px of black on the right during 24-bit FMV only (menu/gameplay clean).
+Measured on a presented frame: 960x720 window, content 0..936 (937 px). Not scaling -
+`video_info` reports `display_w=320`, `drawable_w=960`, exactly 3x.
+
+Cause: `gpu_depth24_stage_scanout()` black-fills the trailing RGB columns that
+`gpu_depth24_rgb_limit()` believes no CPU->VRAM upload covered. That margin exists for
+Mortal Kombat's crawl (~8 px of stale VRAM), and Warhawk trips the same 8 px. The
+columns are not stale: the guest VRAM frame is full width (320 columns of content,
+no discontinuity at column 312), so the margin cropped real picture.
+
+Fix: `PSX_D24_TRAILING_MARGIN=0` disables the trailing margin (default unchanged, so the
+MotK case is untouched). Runtime change is 13 lines in `runtime/src/gpu.c`, saved as
+`patches/psxrecomp-depth24-trailing-margin.patch` and applied in the vendored submodule;
+`run.sh` exports it. Verified: presented frame now 0..959, 0 px strip.
+
 ## Known constraints
 
 - 11-track disc: data track plus CD audio, runtime must fake Red Book playback.
