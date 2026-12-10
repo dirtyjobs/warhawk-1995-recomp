@@ -121,7 +121,8 @@ own `SDL_PollEvent` pump while the guest is paused, so it consumed the focus-gai
 `drain_host_events` could see it. The resume handler has to live in *both* pumps. Verified after the
 fix: 20 s focused + 8 s paused + 15 s focused = 2149 frames, exactly 35 s of guest time, 0 underruns.
 
-Shipped as v0.1.2; v0.1.1 deleted.
+Shipped as v0.1.2; v0.1.1 deleted. v0.1.2 has not been through VirusTotal yet - the only scan on
+record is for the v0.1.0-era binary, so a fresh upload is needed if the catalogue links one.
 
 ## Portability: the glibc floor (2026-12-10)
 
@@ -143,7 +144,8 @@ Mint 21+.
 - The AppImage passes a relative `--disc` through its install directory, so an absolute path is
   needed when testing from outside the repo.
 
-v0.1.1 carries this build; v0.1.0 was deleted (release + tag) rather than left as a trap.
+v0.1.2 carries this build (the focus-pause work came after it, same container); v0.1.0 and v0.1.1 were
+deleted (release + tag) rather than left as traps.
 
 **Lesson:** a native build fixes the binary's minimum glibc to the host's. That single fact decides
 whether a release is usable by anyone else, and it is invisible on the machine you built it on.
