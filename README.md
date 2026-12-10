@@ -7,6 +7,13 @@ compared frame-by-frame against original hardware.
 
 Not affiliated with the rights holders. No game data is included or required beyond your own disc.
 
+## Download
+
+Linux players can grab the packaged build from
+[Releases](https://github.com/dirtyjobs/warhawk-1995-recomp/releases): a 16 MB AppImage with the
+launcher, OpenBIOS and the diagnostics bundling. It needs your own cue/bin and nothing else — no
+retail BIOS.
+
 ## What this is
 
 A per-game project for the 1995 PS1 title *Warhawk: The Red Mercury Missions* (US,
