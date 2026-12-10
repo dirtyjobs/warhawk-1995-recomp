@@ -42,21 +42,15 @@ already hit. Read it before changing anything.
 No game data. No disc images, no BIOS, no extracted assets, no generated C. `disc/`, `build/` and
 `dist/` are gitignored, and every build expects your own copy of the disc.
 
-## Building
+## Building from source
 
-**Toolchain.** Linux with gcc/g++ (C++20), cmake 3.20+, ninja, python 3.11+, pkg-config and OpenGL
-headers. Validated on Fedora 44 with gcc 16.2 and cmake 4.3.
+**Optional.** Players do not need any of this — download the AppImage above. This is here so the
+release can be reproduced, and so the build isn't a mystery to whoever picks the project up next.
 
-On Fedora the audio and X11 dev headers SDL needs:
-
-```sh
-sudo dnf install -y alsa-lib-devel pipewire-devel pulseaudio-libs-devel libXScrnSaver-devel
-```
-
-Without them SDL builds with dummy audio only and the game is silently mute, with no error at all.
-
-**Get the source and build.** The submodules carry the framework fixes already, so nothing needs
-patching:
+**Use the container.** A binary's minimum glibc is fixed by whatever the build host ships, so a
+native build on a new distro produces something almost nobody can run. Built on Fedora 44 the
+game needed glibc 2.43 — i.e. only Fedora 44. Built in Debian 12 it needs **2.35**, which runs on
+Ubuntu 22.04+, Debian 12+, Fedora 36+ and Mint 21+.
 
 ```sh
 git clone git@github.com:dirtyjobs/warhawk-1995-recomp.git
@@ -65,19 +59,38 @@ git submodule update --init --recursive
 
 # put your disc here: disc/Warhawk - The Red Mercury Missions (USA).cue (+ track bins)
 
-python3 psxrecomp/tools/title.py build --project-root . --mode release \
-  --disc "disc/Warhawk - The Red Mercury Missions (USA).cue" --jobs 8 \
-  --cmake-arg=-DPSX_REWIND=OFF --cmake-arg=-DPSX_NETPLAY=OFF
+podman run -dit --name psxbuild -v "$PWD":/work:z docker.io/library/debian:12 sleep infinity
+podman exec psxbuild bash -c "apt-get update && apt-get install -y build-essential cmake \
+  ninja-build pkg-config python3 libgl1-mesa-dev libx11-dev libxext-dev libxrandr-dev \
+  libxi-dev libxcursor-dev libxfixes-dev libxss-dev libxtst-dev libxinerama-dev \
+  libxkbcommon-x11-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libwayland-dev \
+  libdecor-0-dev libdrm-dev libgbm-dev libharfbuzz-dev libfreetype-dev libfontconfig1-dev \
+  zlib1g-dev libssl-dev libbz2-dev xvfb curl"
+
+podman exec psxbuild bash -c 'cd /work && python3 psxrecomp/tools/title.py build \
+  --project-root . --mode release \
+  --disc "disc/Warhawk - The Red Mercury Missions (USA).cue" --jobs 12 \
+  --cmake-arg=-DPSX_REWIND=OFF --cmake-arg=-DPSX_NETPLAY=OFF'
 ```
 
 The game translates to 175 C files, about six million lines, all inside `build/` and never
 committed. `--mode quick` builds much faster at debug speed for iteration; `--mode release` is the
 one to play.
 
+**Native build** is faster and fine for development, but the resulting binary only runs on machines
+at least as new as the build host. It needs gcc/g++ (C++20), cmake 3.20+, ninja, python 3.11+,
+pkg-config and OpenGL headers; on Fedora also:
+
+```sh
+sudo dnf install -y alsa-lib-devel pipewire-devel pulseaudio-libs-devel libXScrnSaver-devel
+```
+
+Without those SDL builds with dummy audio only and the game is silently mute, with no error at all.
+
 **Packaging.** `psxrecomp/tools/package_title_release.sh --channel public` produces the AppImage in
-`dist/`. It needs a display even though its PGO training boot uses a hidden window, so run it from
-a desktop session (`DISPLAY` set). See `PLAN.md` for the full sequence and the framework changes
-packaging required.
+`dist/`. Its PGO training boot opens a hidden window but still needs a display, so on a headless
+host run it as `xvfb-run -a` (that's how the release above was made — inside the container). See
+`PLAN.md` for the full sequence and the framework changes packaging required.
 
 One framework root only: building from a second checkout beside the submodule makes emitter caches
 collide, and configure fails with a source-mismatch.
@@ -106,7 +119,8 @@ Keyboard, player 1 (rebindable in the launcher, or `keybinds.ini` in the build d
 
 1. default the depth24 trailing RGB margin off (the FMV bar);
 2. read the packaging backend list from `PSX_PACKAGE_BIOS_STEMS` (OpenBIOS-only releases);
-3. keep the HD-texture mod out of public packages (asset replacement).
+3. keep the HD-texture mod out of public packages (asset replacement);
+4. don't bundle linuxdeploy's host libraries in the AppImage — the bundled set segfaulted on load.
 
 `patches/` keeps the same changes as plain diffs, for building against upstream instead.
 
