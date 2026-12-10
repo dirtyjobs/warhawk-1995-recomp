@@ -121,8 +121,10 @@ own `SDL_PollEvent` pump while the guest is paused, so it consumed the focus-gai
 `drain_host_events` could see it. The resume handler has to live in *both* pumps. Verified after the
 fix: 20 s focused + 8 s paused + 15 s focused = 2149 frames, exactly 35 s of guest time, 0 underruns.
 
-Shipped as v0.1.2; v0.1.1 deleted. v0.1.2 has not been through VirusTotal yet - the only scan on
-record is for the v0.1.0-era binary, so a fresh upload is needed if the catalogue links one.
+Shipped as v0.1.2; v0.1.1 deleted. v0.1.2 scanned 2026-12-10 17:47 UTC: 1/64, the same single generic heuristic as before (unsigned,
+never-seen binary - not a signature). Page:
+https://www.virustotal.com/gui/file/a42d3a0a819865a81f621c5bc71904d02c2cff4c65467d38677f90d6f614511b
+Do not rebuild in response; a new hash restarts the scan from zero.
 
 ## Portability: the glibc floor (2026-12-10)
 
