@@ -9,7 +9,7 @@
 | 3. build a known-good title first | skipped - no second disc on the box; the boot below is the validation instead |
 | 4. open the Warhawk disc (SYSTEM.CNF -> SLUS id, sha256) | done - SCUS-94305 |
 | 5. scaffold game project, first boot, read interpreter log | done - boots into the game, 99.977% native |
-| 6. grind: overlays, GTE, GPU commands, CD audio, MDEC | next |
+| 6. grind: overlays, GTE, GPU commands, CD audio, MDEC | in progress - a level plays, CD audio works |
 
 ## Disc identity (step 4)
 
@@ -104,6 +104,24 @@ MotK case is still one env var away. Saved as `patches/psxrecomp-depth24-trailin
 applied in the vendored submodule. Verified: presented frame 0..959, 0 px strip, launching the
 binary directly with no environment variable. `run.sh` takes `launcher` as its first argument for
 the disc picker, otherwise boots straight in.
+
+## Step 6 progress - gameplay (2026-12-10)
+
+First real play session, release build, closed normally (`exit_origin: sdl_window_close`):
+
+- 10 250 frames, **99.991% native**, 369 144 interpreted.
+- `interp_unsupported.midblock_count = 0` - no unimplemented instruction caused a fallback.
+- `autocompile_degraded = 0`, no disc warning, no start refusal, no crash.
+- CD audio plays (XA streaming confirmed in telemetry: 1 821 frames, 2 251 distinct LBAs);
+  no visual or audio artifacts reported by the player.
+
+What this establishes: levels load and play through the guest's own CD/overlay code - the
+`RM*.44D` archives do **not** need AOT sharding to run, only to be fast. The overlay toolchain is a
+performance/long-term path, not a prerequisite.
+
+Still open for step 6: full playthrough coverage (a level is not the game), the 0.37M interpreted
+instructions per session are untriaged (no PCs recorded), and "correct-looking" is not "identical" -
+accuracy needs reference comparison, which no counter can do.
 
 ## Known constraints
 
