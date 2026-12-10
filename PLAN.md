@@ -105,6 +105,24 @@ applied in the vendored submodule. Verified: presented frame 0..959, 0 px strip,
 binary directly with no environment variable. `run.sh` takes `launcher` as its first argument for
 the disc picker, otherwise boots straight in.
 
+## Pause on focus loss (2026-12-10)
+
+Covering or unfocusing the window broke the audio up: with vsync gating presents, the frame loop
+stalled while the sink drained, inserting repeated multi-second silences (measured: 2 underruns and
+a 3.0 s gap in a 16 s occlusion). Turning vsync off fixed it by fixing the pacer, but tearing is a
+worse answer than pausing.
+
+The runtime already had a vetted pause path - `psx_host_pause_push` / `psx_host_pause_pop` in
+`host_overlay.c`, used by the debug server, serviced by `host_pause_loop` which freezes the guest at
+a vblank present and pauses audio. Focus loss now pushes it, focus gain pops it.
+
+**The bug worth remembering:** the first attempt paused but never resumed. `host_pause_loop` runs its
+own `SDL_PollEvent` pump while the guest is paused, so it consumed the focus-gained event before
+`drain_host_events` could see it. The resume handler has to live in *both* pumps. Verified after the
+fix: 20 s focused + 8 s paused + 15 s focused = 2149 frames, exactly 35 s of guest time, 0 underruns.
+
+Shipped as v0.1.2; v0.1.1 deleted.
+
 ## Portability: the glibc floor (2026-12-10)
 
 The first public AppImage (v0.1.0) required **GLIBC_2.43**: it was built on Fedora 44, so it only
