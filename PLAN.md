@@ -95,6 +95,12 @@ update; drop each hunk once upstream carries it.
   the retail game - not a stuck buffer. Do not chase it.
 - Real audio defect, still open: hitting Start stalls the disc load, the 180 ms ring drains, and a
   `underrun ... silence=170.7 ms` gap is inserted. Raising the audio buffer absorbs it.
+- **Occluded/unfocused window = audio breakup, and vsync is the lever.** With `[video] vsync = "on"`
+  the frame loop is gated on presents (`present cadence: driver vsync`), so when another window
+  covers it the loop stalls, the SPU stops producing, and the ring drains: measured 2 underruns with
+  a 3.0 s inserted silence in a 16 s occlusion (the user's own session hit 20). With
+  `vsync = "off"` the pacer becomes `wall-clock` and the same test gives 0 underruns. Tradeoff is
+  possible tearing. This build's `settings.toml` is set to `off`.
 - `pw-record --target <sink>.monitor` on Cybertron records bit-zero even with a known tone playing,
   so monitor capture is useless here for audio evidence. Use the runtime's own PCM tap
   (`audio_trace_pcm`, `AUDIO_TAP_HOST`) if audio needs to be measured objectively.
