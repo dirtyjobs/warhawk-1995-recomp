@@ -105,6 +105,26 @@ applied in the vendored submodule. Verified: presented frame 0..959, 0 px strip,
 binary directly with no environment variable. `run.sh` takes `launcher` as its first argument for
 the disc picker, otherwise boots straight in.
 
+## Release packaging (2026-12-10)
+
+`package_title_release.sh --channel public` now produces a working 13 MB AppImage, but it took four
+framework-level fixes, all in the fork:
+
+1. `PSX_PACKAGE_BIOS_STEMS` - the packager hardcoded `OpenBIOS;SCPH1001` and refused any title
+   without a retail dump.
+2. `psx.enhancement.hd-textures` added to `PUBLIC_FORBIDDEN_MODS` - the public audit rejects
+   asset-replacement packs.
+3. Build with `-DCMAKE_DISABLE_FIND_PACKAGE_OpenSSL=ON` (in `packaging/release.toml`) - OpenSSL is
+   optional for the portable SHA-256, and linuxdeploy was bundling `libcrypto`.
+4. `package_appimage.sh` no longer ships linuxdeploy's bundled libraries at all.
+
+**The trap worth remembering:** the AppImage segfaulted with no output while the very same binary
+ran fine from the build tree. The core said SIGSEGV inside `_dl_init` at a fixed offset - first in
+the bundled `libcrypto.so.3`, then in `libXau.so.6` after removing OpenSSL. Same offset in different
+libraries means the bundled set itself is bad, not any one dependency. Removing every bundled library
+made it boot, so the AppImage now uses system desktop libraries. Always run the packaged artifact,
+not just the build tree: packaging can break what builds.
+
 ## Step 6 progress - gameplay (2026-12-10)
 
 First real play session, release build, closed normally (`exit_origin: sdl_window_close`):

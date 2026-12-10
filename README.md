@@ -20,6 +20,9 @@ chmod +x Warhawk_-_The_Red_Mercury_Missions-v0.1.0-linux-x86_64.AppImage
 The launcher opens and asks for your disc — point it at the `.cue` from your own rip of the US
 release. Nothing else is needed: no retail BIOS, no install step.
 
+It uses your system's standard desktop libraries (X11, OpenGL, the font stack) rather than bundling
+its own; any normal desktop Linux has them.
+
 ## What this is
 
 A per-game project for the 1995 PS1 title *Warhawk: The Red Mercury Missions* (US, `SCUS-94305`),
