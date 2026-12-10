@@ -105,6 +105,31 @@ applied in the vendored submodule. Verified: presented frame 0..959, 0 px strip,
 binary directly with no environment variable. `run.sh` takes `launcher` as its first argument for
 the disc picker, otherwise boots straight in.
 
+## Portability: the glibc floor (2026-12-10)
+
+The first public AppImage (v0.1.0) required **GLIBC_2.43**: it was built on Fedora 44, so it only
+ran on Fedora 44. VirusTotal's sandbox proved it by failing to execute the file at all
+(`GLIBC_2.43 not found` in libc.so.6). Anyone on Ubuntu or Debian would have hit the same wall.
+
+Fix: build inside `docker.io/library/debian:12` (gcc 12.2, cmake 3.25, python 3.11, glibc 2.36).
+The resulting binary needs **GLIBC_2.35**, which covers Ubuntu 22.04+, Debian 12+, Fedora 36+,
+Mint 21+.
+
+- Container needs `libxtst-dev` and `libxkbcommon-x11-dev` in addition to the obvious dev headers;
+  without them SDL's configure dies on the XTEST check (`Couldn't find dependency package for
+  XTEST`), a dependency that only exists on Fedora because the host already had it.
+- Packaging must run under `xvfb-run -a` inside the container (the PGO training boot opens a hidden
+  window and still needs a display).
+- Verified by running the packaged AppImage **inside the Debian 12 container** with software GL
+  (Mesa llvmpipe): reaches `bios phase: end=game_entry frame=178`.
+- The AppImage passes a relative `--disc` through its install directory, so an absolute path is
+  needed when testing from outside the repo.
+
+v0.1.1 carries this build; v0.1.0 was deleted (release + tag) rather than left as a trap.
+
+**Lesson:** a native build fixes the binary's minimum glibc to the host's. That single fact decides
+whether a release is usable by anyone else, and it is invisible on the machine you built it on.
+
 ## Release packaging (2026-12-10)
 
 **Status: shipped and verified end to end.** The `v0.1.0` AppImage was run from the packaged file on
