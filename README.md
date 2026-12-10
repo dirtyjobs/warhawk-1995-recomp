@@ -1,23 +1,102 @@
-# Warhawk: The Red Mercury Missions - native Linux attempt
+# Warhawk: The Red Mercury Missions — native Linux recompilation
 
-Status: pre-alpha. Nothing runs natively yet.
+**Status: playable.** The game boots, plays video and cutscenes, and runs its own code
+natively — about 99.98% of guest instructions execute as compiled C, the rest fall back to
+the interpreter. Remaining work is accuracy, not getting it to start.
 
 ## What this is
 
-Notes, scripts and per-game configuration for running the 1995 PS1 title
-*Warhawk: The Red Mercury Missions* through **psxrecomp**, a static recompiler
-that translates the game MIPS code into C at build time and links it against a
-reimplemented PS1 runtime.
+A per-game project for the 1995 PS1 title *Warhawk: The Red Mercury Missions* (US,
+`SCUS-94305`), built on **psxrecomp**, a static recompiler that translates the game's MIPS
+code into C at build time and links it against a reimplemented PS1 runtime. No existing
+decomp or recompilation project covers this game, so it starts from the recompiler itself.
 
-No existing decomp or recomp project covers this game, so this starts from the
-recompiler rather than from a finished port.
+The BIOS side uses OpenBIOS, which ships with the framework — no retail BIOS dump needed.
 
-## What is not here
+`PLAN.md` is the running record: what is done, what was measured, what is still open, and
+the traps already hit. Read it before changing anything.
 
-No game data. No disc images, BIOS dumps or extracted assets. `disc/` is
-gitignored and the build expects your own copy of the disc.
+## What is not in this repository
+
+No game data. No disc images, no BIOS, no extracted assets, no generated C. `disc/` and
+`build/` are gitignored, and every build expects your own copy of the disc.
+
+## Requirements
+
+- A Linux host with gcc/g++ (C++20), cmake 3.20+, ninja, python 3.11+, pkg-config, OpenGL headers.
+  Validated on Fedora 44 with gcc 16.2 and cmake 4.3, against an RTX 2070 SUPER.
+- On Fedora, the audio and X11 dev headers SDL needs:
+
+  ```sh
+  sudo dnf install -y alsa-lib-devel pipewire-devel pulseaudio-libs-devel libXScrnSaver-devel
+  ```
+
+  Without them SDL builds with dummy audio only and the game is silently mute, with no error.
+- Your own rip of the disc: the 11-track US cue/bin (`WARHAWK - THE RED MERCURY MISSIONS (USA)`),
+  in `disc/`.
 
 ## Build
 
-Toolchain: gcc/g++ (C++20), cmake 3.20+, ninja, python3, pkg-config, libgl.
-Validated on Fedora 44, gcc 16.2, cmake 4.3, RTX 2070 SUPER.
+```sh
+git clone git@github.com:dirtyjobs/warhawk-recomp.git
+cd warhawk-recomp
+git submodule update --init --recursive
+
+# local framework fixes, until they land upstream
+git -C psxrecomp apply ../patches/psxrecomp-head-build-fixes.patch
+git -C psxrecomp apply ../patches/psxrecomp-depth24-trailing-margin.patch
+
+python3 psxrecomp/tools/title.py build --project-root . --mode quick \
+  --disc "disc/Warhawk - The Red Mercury Missions (USA).cue" --jobs 4 \
+  --cmake-arg=-DPSX_REWIND=OFF --cmake-arg=-DPSX_NETPLAY=OFF
+```
+
+The first build takes a while: the game translates to 175 C files, about six million lines,
+all of it inside `build/` and never committed. `--mode quick` is the fast iteration build;
+use `--mode release` when you actually want to play at speed.
+
+If you drive the framework from a second checkout instead of the submodule, emitter caches
+collide and configure fails with a source-mismatch. One framework root only.
+
+## Run
+
+```sh
+./run.sh            # straight into the game
+./run.sh launcher   # launcher: disc picker, video and control settings
+```
+
+Keyboard, player 1 (rebindable in `build/quick/keybinds.ini` or the launcher):
+
+| | | | |
+|---|---|---|---|
+| Arrows — d-pad | `X` — cross | `S` — circle | `Z` — square |
+| `A` — triangle | `Q`/`W` — L1/R1 | `E`/`R` — L2/R2 | `Return` — start |
+
+## Local framework patches
+
+Both live in `patches/` and must be re-applied after any `psxrecomp` update:
+
+- `psxrecomp-head-build-fixes.patch` — HEAD does not build clean on a fresh clone: a missing
+  shared-core include, a missing link for one test target, and a stub three interp tests lack.
+- `psxrecomp-depth24-trailing-margin.patch` — stops the runtime blanking the last 8 columns of
+  24-bit FMV frames, which cropped a black bar down the right side of every cutscene.
+
+## Known issues
+
+- Pressing Start stalls the disc load and drains the 180 ms audio ring, inserting about 170 ms
+  of silence. Cosmetic; raising the audio buffer covers it.
+- With vsync on, covering or unfocusing the window stalls the frame loop and the audio breaks
+  up. Set `vsync = "off"` in the launcher (or `settings.toml`) — that build setting is local and
+  not in the repo. Expect possible tearing instead.
+- `--mode quick` is a debug-speed build. Judge performance on a release build.
+
+## Layout
+
+| path | what |
+|---|---|
+| `disc/` | your disc image (gitignored) |
+| `seeds/` | function seeds taken from the boot executable |
+| `patches/` | local framework fixes, must be re-applied on update |
+| `tools/` | disc inspector and project-page generator |
+| `psxrecomp/`, `recomp-ui/` | framework submodules |
+| `build/` | generated C and binaries (gitignored) |
