@@ -98,10 +98,12 @@ Mortal Kombat's crawl (~8 px of stale VRAM), and Warhawk trips the same 8 px. Th
 columns are not stale: the guest VRAM frame is full width (320 columns of content,
 no discontinuity at column 312), so the margin cropped real picture.
 
-Fix: `PSX_D24_TRAILING_MARGIN=0` disables the trailing margin (default unchanged, so the
-MotK case is untouched). Runtime change is 13 lines in `runtime/src/gpu.c`, saved as
-`patches/psxrecomp-depth24-trailing-margin.patch` and applied in the vendored submodule;
-`run.sh` exports it. Verified: presented frame now 0..959, 0 px strip.
+Fix: the margin now defaults **off** in this build (13 lines in `runtime/src/gpu.c`); set
+`PSX_D24_TRAILING_MARGIN=1` to restore the historic behaviour for a title that needs it, so the
+MotK case is still one env var away. Saved as `patches/psxrecomp-depth24-trailing-margin.patch` and
+applied in the vendored submodule. Verified: presented frame 0..959, 0 px strip, launching the
+binary directly with no environment variable. `run.sh` takes `launcher` as its first argument for
+the disc picker, otherwise boots straight in.
 
 ## Known constraints
 

@@ -1,13 +1,26 @@
 #!/bin/sh
 # Launch the Warhawk recompilation built in quick mode.
-# --no-launcher boots straight into the game; drop it to get the disc picker.
-# PSX_D24_TRAILING_MARGIN=0 stops the runtime blanking the last 8 columns of
-# 24-bit FMV frames (that margin is a Mortal Kombat crawl workaround; here it
-# cropped real picture into a black bar on the right). See PLAN.md.
-# Pass-through args are appended to the runtime command line.
+#
+#   ./run.sh            boot straight into the game
+#   ./run.sh launcher   open the launcher (disc picker, video/controls settings)
+#
+# Any other arguments are passed through to the runtime untouched.
+#
+# The 24-bit FMV trailing-margin workaround is off by default in this build
+# (runtime/src/gpu.c), so no environment variable is needed here.
 cd "$(dirname "$0")" || exit 1
-PSX_D24_TRAILING_MARGIN=0 exec ./build/quick/Warhawk_-_The_Red_Mercury_Missions \
-    --no-launcher \
+
+case "${1:-}" in
+    launcher|--launcher)
+        shift
+        mode=--launcher
+        ;;
+    *)
+        mode=--no-launcher
+        ;;
+esac
+
+exec ./build/quick/Warhawk_-_The_Red_Mercury_Missions "$mode" \
     --game game.toml \
     --disc "disc/Warhawk - The Red Mercury Missions (USA).cue" \
     "$@"

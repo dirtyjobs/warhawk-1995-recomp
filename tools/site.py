@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BADGE = {
     "done": ("done", "done"),
     "next": ("next", "next up"),
+    "skipped": ("skipped", "skipped"),
     "todo": ("todo", "to do"),
 }
 
@@ -82,7 +83,23 @@ def parse_table(block):
 
 
 def bullets(block):
-    return [l.lstrip("-* ").strip() for l in block.splitlines() if l.strip().startswith("-")]
+    """Bullet items, joining wrapped continuation lines onto their bullet."""
+    items, cur = [], None
+    for raw in block.splitlines():
+        line = raw.strip()
+        if raw.lstrip().startswith(("- ", "* ")):
+            if cur is not None:
+                items.append(cur)
+            cur = raw.lstrip()[2:].strip()
+        elif cur is not None:
+            if not line or line.startswith(("#", "|")):
+                items.append(cur)
+                cur = None
+            else:
+                cur = f"{cur} {line}"
+    if cur is not None:
+        items.append(cur)
+    return items
 
 
 def git_log(n=6):
@@ -116,29 +133,36 @@ def disc_facts():
     }
 
 
-def readme_status(text):
-    m = re.search(r"^Status:\s*(.+)$", text, re.M)
-    return m.group(1).strip() if m else "unknown"
-
-
 def esc(s):
     return html.escape(str(s))
 
 
+def md(s):
+    """Escape, then render the inline markdown the plan actually uses."""
+    t = html.escape(str(s))
+    t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
+    return re.sub(r"`(.+?)`", r"<code>\1</code>", t)
+
+
 def build():
     plan = read("PLAN.md")
-    readme = read("README.md")
     steps = parse_plan(plan)
     counts = {k: sum(1 for s in steps if s["status"] == k) for k in BADGE}
     total = len(steps) or 1
-    done_pct = round(100 * counts["done"] / total)
+    closed = counts["done"] + counts["skipped"]
+    open_steps = counts["next"] + counts["todo"]
+    done_pct = round(100 * closed / total)
     nxt = next((s for s in steps if s["status"] == "next"), None)
+    last_done = next((s for s in reversed(steps) if s["status"] == "done"), None)
     commits = git_log()
     disc = disc_facts()
     constraints = bullets(section(plan, "Known constraints"))
     delegation = parse_table(section(plan, "Delegation split (agreed 2026-12-10)"))
     limits = bullets(section(plan, "Two limits"))
-    phase = readme_status(readme)
+    identity = bullets(section(plan, "Disc identity"))
+    last_line = (
+        f"&middot; latest closed: <b>{esc(last_done['name'])}</b>" if last_done else ""
+    )
 
     step_rows = "\n".join(
         f"""      <li class="step {BADGE[s['status']][0]}">
@@ -148,18 +172,19 @@ def build():
             <span class="step-name">{esc(s['name'])}</span>
             <span class="badge {BADGE[s['status']][0]}">{BADGE[s['status']][1]}</span>
           </div>
-          <p class="step-detail">{esc(s['detail'])}</p>
+          <p class="step-detail">{md(s['detail'])}</p>
         </div>
       </li>"""
         for s in steps
     )
 
-    cons_rows = "\n".join(f"        <li>{esc(c)}</li>" for c in constraints)
-    limit_rows = "\n".join(f"        <li>{esc(c)}</li>" for c in limits)
+    cons_rows = "\n".join(f"        <li>{md(c)}</li>" for c in constraints)
+    limit_rows = "\n".join(f"        <li>{md(c)}</li>" for c in limits)
+    ident_rows = "\n".join(f"        <li>{md(c)}</li>" for c in identity)
 
     del_rows = "\n".join(
         "        <tr>"
-        + "".join(f"<td>{esc(c)}</td>" for c in row[:3])
+        + "".join(f"<td>{md(c)}</td>" for c in row[:3])
         + "</tr>"
         for row in delegation
     )
@@ -183,7 +208,7 @@ def build():
         f"""    <div class="callout">
       <span class="callout-label">Next step</span>
       <strong>{esc(nxt['name'])}</strong>
-      <p>{esc(nxt['detail'])}</p>
+      <p>{md(nxt['detail'])}</p>
     </div>"""
         if nxt
         else ""
@@ -291,6 +316,8 @@ def build():
   }}
   .badge.done {{ color: var(--green); border-color: #1c3b24; background: #12231a; }}
   .badge.next {{ color: var(--amber); border-color: #3d3418; background: #211d13; }}
+  .badge.skipped {{ color: #8aa4c8; border-color: #22303f; background: #141b23; }}
+  .step.skipped .dot {{ background: #3d4a5a; }}
   .badge.todo {{ color: var(--dim); border-color: var(--line); background: var(--panel-2); }}
 
   dl.facts {{ margin: 0; display: grid; gap: 10px; }}
@@ -300,6 +327,8 @@ def build():
 
   ul.plain {{ margin: 0; padding-left: 18px; color: var(--dim); font-size: 13px; }}
   ul.plain li + li {{ margin-top: 6px; }}
+  code {{ font-family: var(--mono); font-size: 0.88em; background: var(--panel-2); padding: 1px 4px; border-radius: 3px; }}
+  .mono-list {{ font-family: var(--mono); font-size: 11.5px; line-height: 1.55; word-break: break-word; }}
 
   table {{ width: 100%; border-collapse: collapse; font-size: 13px; }}
   th, td {{ text-align: left; padding: 7px 10px 7px 0; vertical-align: top; }}
@@ -327,13 +356,14 @@ def build():
      No existing decomp or recomp project covers this game, so the work starts from the recompiler.</p>
 
   <div class="strip">
-    <span class="chip"><span class="mark"></span>Phase: <b>{esc(phase)}</b></span>
-    <span class="chip"><span class="mark green"></span>Steps done: <b>{counts['done']} / {len(steps)}</b></span>
+    <span class="chip"><span class="mark green"></span>Steps closed: <b>{closed} / {len(steps)}</b></span>
+    <span class="chip"><span class="mark"></span>Skipped: <b>{counts['skipped']}</b></span>
     <span class="chip"><span class="mark blue"></span>Disc: <b>{disc['tracks'] if disc else 0} tracks, copied</b></span>
   </div>
 
   <div class="bar"><i style="width:{done_pct}%"></i></div>
-  <p class="bar-note">{done_pct}% of the planned steps are closed; {counts['todo']} still to do.</p>
+  <p class="bar-note">{done_pct}% of the plan closed &middot; {open_steps} step{"s" if open_steps != 1 else ""} still open
+     {last_line}</p>
 </header>
 
 {next_html}
@@ -350,6 +380,13 @@ def build():
     <section class="card">
       <h2>The disc</h2>
 {disc_html}
+    </section>
+
+    <section class="card">
+      <h2>Disc identity</h2>
+      <ul class="plain mono-list">
+{ident_rows}
+      </ul>
     </section>
 
     <section class="card">
