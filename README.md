@@ -1,5 +1,9 @@
 # Warhawk: The Red Mercury Missions — native Linux recompilation
 
+<p align="center">
+  <img src="assets/warhawk-cover-art.jpg" alt="Warhawk: The Red Mercury Missions" width="230">
+</p>
+
 A native Linux port of the 1995 PlayStation game *Warhawk: The Red Mercury Missions* (US,
 `SCUS-94305`), made by static recompilation. The game's own code is translated to C at build time
 and compiled, so it runs without an emulator.
