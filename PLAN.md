@@ -91,6 +91,13 @@ update; drop each hunk once upstream carries it.
 - 11-track disc: data track plus CD audio, runtime must fake Red Book playback.
 - psxrecomp bundles OpenBIOS, so no retail BIOS dump is needed.
 - 1995 SingleTrac binary: expect early-toolchain quirks and heavy GTE/3D use.
+- **The menu music / engine drone loops by design.** Confirmed against a reference recording of
+  the retail game - not a stuck buffer. Do not chase it.
+- Real audio defect, still open: hitting Start stalls the disc load, the 180 ms ring drains, and a
+  `underrun ... silence=170.7 ms` gap is inserted. Raising the audio buffer absorbs it.
+- `pw-record --target <sink>.monitor` on Cybertron records bit-zero even with a known tone playing,
+  so monitor capture is useless here for audio evidence. Use the runtime's own PCM tap
+  (`audio_trace_pcm`, `AUDIO_TAP_HOST`) if audio needs to be measured objectively.
 
 ## Delegation split (agreed 2026-12-10)
 
