@@ -89,8 +89,9 @@ build in place.
 
 `psxrecomp/` is vendored from [dirtyjobs/psxrecomp](https://github.com/dirtyjobs/psxrecomp), branch
 `warhawk/depth24-margin`, which carries five fixes over upstream (FMV crop, OpenBIOS-only
-packaging, HD-texture exclusion, AppImage library bundling, pause on focus loss). `patches/` has the
-same changes as diffs for building against upstream.
+packaging, HD-texture exclusion, AppImage library bundling, pause on focus loss).
+`patches/psxrecomp-warhawk-fixes.patch` is the same work as one diff against upstream
+`RetroPortingToolKit/psxrecomp` at `e49a2b8`, if you would rather build against upstream.
 
 ## Licence
 

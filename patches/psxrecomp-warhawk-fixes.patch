@@ -1,0 +1,145 @@
+diff --git a/runtime/src/gpu.c b/runtime/src/gpu.c
+index dd9c794f..8642a6e3 100644
+--- a/runtime/src/gpu.c
++++ b/runtime/src/gpu.c
+@@ -5086,6 +5086,20 @@ uint32_t gpu_depth24_stage_scanout(const GpuDisplayInfo *di, uint32_t *buf,
+                                    uint32_t w, uint32_t margin) {
+     if (!di || !buf || w == 0u || di->screen_height == 0u)
+         return 0u;
++    /* The trailing-column margin exists for movies whose CPU->VRAM blit stops
++     * short of the CRTC width (MotK's crawl leaves ~8 px of stale VRAM). Some
++     * titles blit the full width through a path the upload-span bookkeeping
++     * does not see, and then the margin blacks real picture: Warhawk's
++     * 320x240 FMVs lose their last 8 columns and show a black bar on the
++     * right. This build defaults to OFF (keep the full width) and re-enables
++     * the historic margin with PSX_D24_TRAILING_MARGIN=1 for a title that
++     * needs it. */
++    static int trailing_margin = -1;
++    if (trailing_margin < 0) {
++        const char *e = getenv("PSX_D24_TRAILING_MARGIN");
++        trailing_margin = (e && e[0] == '1');
++    }
++    if (!trailing_margin) margin = 0u;
+     const size_t count = (size_t)w * di->screen_height;
+     for (size_t i = 0; i < count; i++)
+         buf[i] = 0xFF000000u;
+diff --git a/runtime/src/main.cpp b/runtime/src/main.cpp
+index c624e596..9f2dfc87 100644
+--- a/runtime/src/main.cpp
++++ b/runtime/src/main.cpp
+@@ -10025,6 +10025,30 @@ static bool host_pause_event(const SDL_Event& ev) {
+     return psx_host_input_sink_dispatch(&ev) != 0;
+ }
+ 
++/* Focus loss pauses the guest instead of leaving the frame loop to starve the
++ * audio ring. With vsync gating presents, a covered window stopped producing
++ * audio while the sink kept draining: repeated multi-second silent gaps
++ * (measured 2026-12-10). Reuses the host pause the debug server already drives.
++ * The resume event must be handled in BOTH pumps: once paused, host_pause_loop
++ * owns SDL_PollEvent and would otherwise swallow the focus-gained event. */
++static bool s_focus_paused = false;
++
++static bool event_is_focus_lost(const SDL_Event &ev) {
++#if defined(PSX_SDL3)
++    return ev.type == SDL_EVENT_WINDOW_FOCUS_LOST;
++#else
++    return ev.type == SDL_WINDOWEVENT && ev.window.event == SDL_WINDOWEVENT_FOCUS_LOST;
++#endif
++}
++
++static bool event_is_focus_gained(const SDL_Event &ev) {
++#if defined(PSX_SDL3)
++    return ev.type == SDL_EVENT_WINDOW_FOCUS_GAINED;
++#else
++    return ev.type == SDL_WINDOWEVENT && ev.window.event == SDL_WINDOWEVENT_FOCUS_GAINED;
++#endif
++}
++
+ static void host_pause_loop(void) {
+     psx_local_mouse_begin(sdl_window, false);
+     psx_local_mouse_reset();
+@@ -10037,6 +10061,16 @@ static void host_pause_loop(void) {
+         SDL_Event ev;
+         while (!g_headless && SDL_PollEvent(&ev)) {
+             (void)psx_local_mouse_event(ev);
++            /* Focus resume must be seen here: this pump owns events while the
++             * guest is paused, so drain_host_events never gets the chance. */
++            if (event_is_focus_gained(ev)) {
++                if (s_focus_paused) {
++                    s_focus_paused = false;
++                    psx_host_pause_pop();
++                }
++                continue;
++            }
++            if (event_is_focus_lost(ev)) continue;
+             if (host_pause_event(ev)) continue;
+             if (ev.type == SDL_QUIT) {
+                 psx_crash_trace_set_exit_origin("sdl_window_close");
+@@ -10354,6 +10388,16 @@ static bool drain_host_events() {
+             psx_crash_trace_set_exit_origin("sdl_window_close");
+             shutdown_runtime();
+             std::exit(0);
++        } else if (event_is_focus_lost(ev)) {
++            if (!s_focus_paused) {
++                s_focus_paused = true;
++                psx_host_pause_push("focus");
++            }
++        } else if (event_is_focus_gained(ev)) {
++            if (s_focus_paused) {
++                s_focus_paused = false;
++                psx_host_pause_pop();
++            }
+         } else if (ev.type == SDL_CONTROLLERDEVICEADDED) {
+             refresh_player_devices();
+         } else if (ev.type == SDL_CONTROLLERDEVICEREMOVED) {
+diff --git a/tools/package_appimage.sh b/tools/package_appimage.sh
+index 2c9bc641..0c707199 100755
+--- a/tools/package_appimage.sh
++++ b/tools/package_appimage.sh
+@@ -107,6 +107,18 @@ export NO_STRIP=1
+ "$LINUXDEPLOY" --appimage-extract-and-run --appdir "$APPDIR" \
+   --executable "$APPDIR/usr/bin/$EXE_NAME" --desktop-file "$APPDIR/$DESKTOP_ID.desktop" \
+   --icon-file "$APPDIR/$DESKTOP_ID.png"
++# linuxdeploy copies the host's libraries into usr/lib and points RPATH at
++# them. On this distro the copied set crashes in its own ELF initialisers
++# (SIGSEGV inside _dl_init at a fixed offset in libcrypto.so.3, then
++# libXau.so.6) while the same executable runs fine against the system copies.
++# The binary only needs stock desktop libraries, so ship none of them unless a
++# caller explicitly asks for the bundled set.
++if [[ "${PSX_APPIMAGE_BUNDLE_LIBS:-0}" == 1 ]]; then
++  echo "keeping linuxdeploy-bundled libraries (PSX_APPIMAGE_BUNDLE_LIBS=1)"
++elif [[ -d "$APPDIR/usr/lib" ]]; then
++  find "$APPDIR/usr/lib" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
++  echo "dropped linuxdeploy-bundled libraries; the AppImage uses system desktop libraries"
++fi
+ if [[ "$PRUNE_LIBS" == 1 ]]; then
+   KEEP="$(mktemp "${TMPDIR:-/tmp}/psx-appimage-keep.XXXXXXXX")"
+   env -u LD_LIBRARY_PATH ldd "$APPDIR/usr/bin/$EXE_NAME" |
+diff --git a/tools/package_title_release.py b/tools/package_title_release.py
+index 90774a0a..19dbafc0 100755
+--- a/tools/package_title_release.py
++++ b/tools/package_title_release.py
+@@ -86,7 +86,9 @@ AOT_MODES = ('cache', 'static', 'audited-cache', 'none')
+ OPENBIOS_SIZE = 524288
+ CREATE_NO_WINDOW = 0x08000000
+ PUBLIC_FORBIDDEN_MODS = frozenset((
+-    'psx.enhancement.cd-speed', 'psx.enhancement.fast-loading'))
++    'psx.enhancement.cd-speed', 'psx.enhancement.fast-loading',
++    # Asset-replacement packs: not distributable in a public release.
++    'psx.enhancement.hd-textures'))
+ 
+ # Flags the packager owns. A title's [build].cmake_args may not set them.
+ OWNED_CMAKE = ('CMAKE_BUILD_TYPE', 'PSX_BUILD_MODE', 'PSX_EXECUTION_PROFILE',
+@@ -926,7 +928,11 @@ def configure_and_build(ctx):
+         'PSX_DEBUG_TOOLS': 'ON' if ctx.config.preserve_diagnostic_rings else 'OFF',
+         'PSX_NATIVE_KERNEL': 'OFF',
+         'PSX_RELEASE_CHANNEL': ctx.channel,
+-        'PSXRECOMP_BIOS_STEMS': 'OpenBIOS;SCPH1001',
++        # Titles built without a retail dump ship OpenBIOS only. Override the
++        # backend list with PSX_PACKAGE_BIOS_STEMS (e.g. "OpenBIOS") so public
++        # packaging does not demand a developer SCPH1001 image.
++        'PSXRECOMP_BIOS_STEMS': os.environ.get('PSX_PACKAGE_BIOS_STEMS',
++                                               'OpenBIOS;SCPH1001'),
+         'PSX_GAME_VERSION': ctx.version,
+         'PSX_SOURCE_COMMIT': ctx.prov['source_commit'],
+         # The framework running this script is the framework that gets built.
