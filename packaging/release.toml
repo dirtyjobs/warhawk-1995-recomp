@@ -9,7 +9,11 @@ exe_name = "Warhawk_-_The_Red_Mercury_Missions"
 version_file = "VERSION"
 
 [build]
-cmake_args = ["-DPSX_SDL_BACKEND=SDL3", "-DPSX_PGXP_VARIANT=OFF"]
+cmake_args = ["-DPSX_SDL_BACKEND=SDL3", "-DPSX_PGXP_VARIANT=OFF",
+              # Portable SHA-256: keep OpenSSL out of the link so linuxdeploy
+              # does not bundle libcrypto, whose initialiser segfaults inside
+              # the AppImage (SIGSEGV in _dl_init, measured 2026-12-10).
+              "-DCMAKE_DISABLE_FIND_PACKAGE_OpenSSL=ON"]
 # Selective PGO defaults on for supported native GNU/Ninja toolchains. Do not
 # add per-title profile paths or reuse another build's training data.
 
