@@ -8,9 +8,11 @@ A native Linux port of the 1995 PlayStation game *Warhawk: The Red Mercury Missi
 `SCUS-94305`), made by static recompilation. The game's own code is translated to C at build time
 and compiled, so it runs without an emulator.
 
-**Status: playable.** Boots, plays its FMVs and menu, and runs a level with working CD audio —
-99.99% of the game's instructions execute as compiled native code. One level is verified; the rest
-of the game is not.
+**Status: playable.** Boots, plays its FMVs and menu, and runs a level with working CD audio. In
+the tested runs, 99.99% of the guest instructions that executed were compiled native code. The
+remaining 0.01% is one OpenBIOS exception-handler stub that the game patches in RAM at boot (retail
+BIOS has the same patch), so it cannot be recompiled ahead of time and runs in the runtime's
+interpreter by design. One level is verified; the rest of the game is not.
 
 Not affiliated with the rights holders. No game files are included.
 
